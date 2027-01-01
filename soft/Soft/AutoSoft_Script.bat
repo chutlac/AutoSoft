@@ -40,7 +40,13 @@ if not exist "%SDIR%\InstallAll.ps1" call :Log "Script.zip: THIEU InstallAll.ps1
 if not exist "%SDIR%\TrayIcon.ps1" call :Log "Script.zip: THIEU TrayIcon.ps1"
 ping 127.0.0.1 -n 2 >nul
 
-call :Progress 10 "Đang giải nén App..."
+call :Progress 10 "Đang cấu hình mạng..."
+start "" /min "%~dp0Script\internet.bat" >nul 2>&1
+
+call :Progress 11 "Đang kiểm tra bộ cài..."
+call :EnsurePayload
+
+call :Progress 12 "Đang giải nén App..."
 rmdir /s /q "%~dp0App" >nul 2>&1
 mkdir "%~dp0App" >nul 2>&1
 "%~dp0Tools\7z.exe" x "%~dp0App.zip" -o"%~dp0App" -y -aoa >nul 2>&1
@@ -48,9 +54,6 @@ set "ZIP_RC=!ERRORLEVEL!"
 if not "!ZIP_RC!"=="0" call :Log "App.zip: giai nen tra ma !ZIP_RC!"
 for %%F in (FoxitReader.exe WinRAR.exe Zalo.exe Chrome.exe UltraViewer.exe Codec.exe Fontfull.msi unikey\UniKeyNT.exe) do if not exist "%~dp0App\%%F" call :Log "App.zip: THIEU %%F"
 rmdir /s /q "%USERPROFILE%\desktop\1-Soft" >nul 2>&1
-
-call :Progress 12 "Đang cấu hình mạng..."
-start "" /min "%~dp0Script\internet.bat" >nul 2>&1
 
 if "%PARTITION%"=="1" (
     call :Progress 15 "Đang xử lý chia ổ đĩa..."
@@ -222,6 +225,19 @@ if "!NFX!"=="rc=2" call :Log "NetFx3: khong co cab dung cho Windows dang chay, b
 call :Log "NetFx3: !NFX! - mo bang Turn Windows features on or off"
 start "" optionalfeatures.exe
 ping 127.0.0.1 -n 4 >nul
+call :FixConsole
+exit /B
+
+:EnsurePayload
+if not exist "%SDIR%\TaiPayload.ps1" (
+    call :Log "TaiPayload: THIEU TaiPayload.ps1"
+    exit /B
+)
+set "TPW=App.zip"
+if "%OFFICE%"=="1" set "TPW=all"
+start "" /wait /min powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%SDIR%\TaiPayload.ps1" -Want %TPW% -MaxSec 1800 >nul 2>&1
+set "TP_RC=!ERRORLEVEL!"
+if not "!TP_RC!"=="0" call :Log "TaiPayload: ma !TP_RC - xem AutoSoft-taipayload.log"
 call :FixConsole
 exit /B
 
